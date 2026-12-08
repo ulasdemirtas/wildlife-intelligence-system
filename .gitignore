@@ -1,0 +1,68 @@
+# Credentials and configuration secrets
+**/api_secrets.h
+**/network_secrets.h
+**/api_key.txt
+**/Api_key.txt
+**/.wildlife_api_key
+**/.env
+**/*.env
+**/*.pem
+**/*.key
+**/secrets/
+
+# Python environments
+**/venv/
+**/.venv/
+**/__pycache__/
+*.pyc
+
+# ESP-IDF generated files
+**/build/
+**/managed_components/
+**/sdkconfig.old
+*.elf
+*.bin
+*.map
+
+# Private database records
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Private camera data
+**/uploads/
+**/results/
+**/captured_images/
+**/logs/
+**/checkpoints/
+
+# Large machine learning artifacts
+**/datasets/
+**/runs/
+*.pt
+*.pth
+*.onnx
+*.ncnn
+
+# Temporary and backup files
+*.bak
+*.backup
+*.tmp
+*~
+
+# Generated local server configuration
+/firmware/main/server_config.h
+
+# Additional local artifacts
+*.bak.*
+*.backup.*
+*.tmp.*
+*.pyc
+*.zip
+*.tar.gz
+
+# Locally installed model artifacts
+/backend/models/
+/machine-learning/models/

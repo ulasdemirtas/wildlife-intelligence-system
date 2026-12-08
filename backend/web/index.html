@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wildlife Intelligence System</title>
+
+<style>
+:root {
+    --bg: #0b1220;
+    --panel: #131e2e;
+    --border: #29394d;
+    --text: #e5edf5;
+    --muted: #91a4b8;
+    --green: #45d6a2;
+    --red: #ff7676;
+    --blue: #63a8fa;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+}
+
+header {
+    padding: 22px 4%;
+    border-bottom: 1px solid var(--border);
+    background: #101a28;
+}
+
+h1 { font-size: 25px; margin: 0 0 6px; }
+h2 { font-size: 18px; margin: 0 0 18px; }
+h3 { font-size: 15px; }
+
+p, small { color: var(--muted); }
+
+main {
+    max-width: 1600px;
+    margin: auto;
+    padding: 24px 4%;
+}
+
+.grid {
+    display: grid;
+    gap: 16px;
+}
+
+.metrics {
+    grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+}
+
+.two {
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+}
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    min-width: 0;
+}
+
+.metric {
+    font-size: 29px;
+    font-weight: 700;
+    margin: 8px 0;
+}
+
+.label {
+    color: var(--muted);
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+section { margin-bottom: 20px; }
+
+.green { color: var(--green); }
+.red { color: var(--red); }
+.muted { color: var(--muted); }
+
+button, select, input {
+    color: var(--text);
+    background: #0b1523;
+    border: 1px solid var(--border);
+    padding: 10px 12px;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+button { cursor: pointer; }
+
+button:hover { border-color: var(--blue); }
+
+button:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.primary {
+    background: #196c54;
+    border-color: #2eae87;
+}
+
+.controls {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.controls label {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.bar-row {
+    margin: 12px 0;
+    font-size: 13px;
+}
+
+.bar-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.bar-track {
+    background: #263447;
+    height: 8px;
+    border-radius: 4px;
+    margin-top: 5px;
+    overflow: hidden;
+}
+
+.bar-fill {
+    background: var(--blue);
+    height: 100%;
+}
+
+.camera-row, .alert-row {
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.camera-row:last-child, .alert-row:last-child {
+    border-bottom: 0;
+}
+
+.gallery {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+}
+
+.image-card {
+    padding: 0;
+    overflow: hidden;
+}
+
+.image-card img {
+    width: 100%;
+    aspect-ratio: 4/3;
+    object-fit: contain;
+    display: block;
+    background: #060b12;
+    cursor: pointer;
+}
+
+.image-info { padding: 12px; }
+
+.tag {
+    display: inline-block;
+    padding: 5px 8px;
+    border-radius: 5px;
+    font-size: 12px;
+    background: #20354b;
+    margin: 4px 3px 0 0;
+}
+
+.bear {
+    background: #59312f;
+    color: #ffb2a9;
+}
+
+#status { font-size: 14px; }
+
+#login input {
+    max-width: 100%;
+    width: 350px;
+}
+
+#notice {
+    white-space: pre-wrap;
+    color: var(--red);
+}
+
+dialog {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    max-width: 92vw;
+    border-radius: 10px;
+}
+
+dialog img {
+    max-width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+}
+
+dialog::backdrop {
+    background: rgba(0,0,0,.85);
+}
+
+@media(max-width: 600px) {
+    main { padding: 15px; }
+    .two { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Wildlife Intelligence System</h1>
+    <p>Distributed ESP32 + Raspberry Pi AI Monitoring</p>
+    <div id="status" class="muted">Not connected</div>
+</header>
+
+<main>
+
+<section id="login" class="panel">
+    <h2>Connect to monitoring server</h2>
+    <div class="controls">
+        <input type="password" id="key"
+               placeholder="Enter existing API key"
+               aria-label="API key">
+        <button id="connect" class="primary">Connect</button>
+    </div>
+    <small>Credentials are retained only in this page's memory.</small>
+</section>
+
+<p id="notice" role="alert"></p>
+
+<div id="dashboard" hidden>
+
+<section class="controls">
+    <button id="refresh">Refresh now</button>
+    <button id="sound">Enable alert sound</button>
+    <button id="logout">Disconnect</button>
+    <small>Automatic refresh: 5 seconds</small>
+</section>
+
+<section class="grid metrics" id="metrics"></section>
+
+<section class="grid two">
+    <div class="panel">
+        <h2>Camera activity</h2>
+        <div id="cameras"></div>
+        <small>Activity is inferred from images, not a heartbeat.</small>
+    </div>
+
+    <div class="panel">
+        <h2>Raspberry Pi resources</h2>
+        <div id="system"></div>
+    </div>
+</section>
+
+<section class="grid two">
+    <div class="panel">
+        <h2>Animal predictions by class</h2>
+        <div id="classes"></div>
+    </div>
+    <div class="panel">
+        <h2>Model provenance</h2>
+        <div id="models"></div>
+        <p>Historical and current model predictions are retained.</p>
+    </div>
+</section>
+
+<section class="panel">
+    <h2 class="red">Black bear prediction alerts</h2>
+    <div id="alerts"></div>
+    <small>Threshold: 70%. Predictions are unverified, not confirmed animal sightings.</small>
+</section>
+
+<section class="panel">
+    <h2>Detection gallery</h2>
+
+    <div class="controls">
+        <label>Camera
+            <select id="camera">
+                <option value="">All cameras</option>
+            </select>
+        </label>
+
+        <label>Animal
+            <select id="animal">
+                <option value="">All classes</option>
+            </select>
+        </label>
+
+        <label>Model
+            <select id="model">
+                <option value="">All models</option>
+            </select>
+        </label>
+
+        <label>Minimum confidence
+            <select id="confidence">
+                <option value="0">Any</option>
+                <option value=".25">25%</option>
+                <option value=".50">50%</option>
+                <option value=".70">70%</option>
+                <option value=".90">90%</option>
+            </select>
+        </label>
+
+        <label>Image type
+            <select id="kind">
+                <option value="annotated">AI annotated</option>
+                <option value="original">Original</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="controls">
+        <button id="previous">Previous</button>
+        <button id="next">Next</button>
+        <span id="page" class="muted"></span>
+    </div>
+
+    <div id="gallery" class="grid gallery"></div>
+</section>
+
+<p>Wildlife Intelligence System V1.0 —
+   Indoor engineering prototype</p>
+
+</div>
+
+</main>
+
+<dialog id="viewer">
+    <div class="controls">
+        <button id="close">Close image</button>
+    </div>
+    <img id="largeImage" alt="Selected wildlife image">
+</dialog>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+let apiKey = "";
+let timer = null;
+let busy = false;
+let offset = 0;
+let objectUrls = [];
+let gallerySignature = "";
+let alertBaseline = false;
+let seenAlerts = new Set();
+let audio = null;
+let session = 0;
+
+function escapeHtml(value) {
+    return String(value ?? "").replace(
+        /[&<>"']/g,
+        c => ({
+            "&":"&amp;",
+            "<":"&lt;",
+            ">":"&gt;",
+            '"':"&quot;",
+            "'":"&#39;"
+        })[c]
+    );
+}
+
+function formatTime(value) {
+    if (!value) return "No records";
+    const date = new Date(value);
+    return isNaN(date.getTime())
+        ? String(value)
+        : date.toLocaleString();
+}
+
+async function api(path) {
+    const response = await fetch(path, {
+        headers: {"X-API-Key": apiKey},
+        cache: "no-store",
+        signal: AbortSignal.timeout(10000)
+    });
+
+    if (!response.ok) {
+        throw new Error(
+            `Request failed: HTTP ${response.status}`
+        );
+    }
+
+    return response.json();
+}
+
+function metric(label, value, color="") {
+    return `
+        <div class="panel">
+            <div class="label">${escapeHtml(label)}</div>
+            <div class="metric ${color}">
+                ${escapeHtml(value)}
+            </div>
+        </div>`;
+}
+
+function bars(rows, labelKey, valueKey) {
+    const max = Math.max(
+        1, ...rows.map(row => Number(row[valueKey]))
+    );
+
+    return rows.map(row => `
+        <div class="bar-row">
+            <div class="bar-label">
+                <span>${escapeHtml(row[labelKey])}</span>
+                <strong>${escapeHtml(row[valueKey])}</strong>
+            </div>
+            <div class="bar-track">
+                <div class="bar-fill"
+                     style="width:${100 * row[valueKey] / max}%">
+                </div>
+            </div>
+        </div>`).join("");
+}
+
+function populateSelect(id, values, label) {
+    const element = $(id);
+    const selected = element.value;
+
+    element.replaceChildren(new Option(label, ""));
+
+    for (const value of values) {
+        element.add(new Option(value, value));
+    }
+
+    if (values.includes(selected)) {
+        element.value = selected;
+    }
+}
+
+function renderOverview(data, health) {
+
+    const t = data.totals;
+    const s = data.system;
+
+    $("metrics").innerHTML =
+        metric("Server", health.status,
+            health.status === "online" ? "green" : "red") +
+        metric("Image records", t.images) +
+        metric("Predictions", t.detections) +
+        metric("Bear image records", t.bear_images, "red") +
+        metric("Inference queue", health.queue_size) +
+        metric("Failed inference", t.failed ?? 0);
+
+    $("cameras").innerHTML = data.cameras.map(c => `
+        <div class="camera-row">
+            <strong>${escapeHtml(c.camera_id)}</strong>
+            <p class="${c.activity === "Recently active"
+                ? "green" : "muted"}">
+                ${escapeHtml(c.activity)}
+            </p>
+            <small>
+                Images: ${c.images}<br>
+                Last processed: ${escapeHtml(
+                    formatTime(c.last_activity)
+                )}
+            </small>
+        </div>
+    `).join("");
+
+    $("system").innerHTML = `
+        <p>CPU temperature:
+            <strong>${s.temperature_c ?? "N/A"} °C</strong></p>
+        <p>RAM usage:
+            <strong>${s.ram_percent ?? "N/A"}%</strong></p>
+        <p>RAM used:
+            <strong>${s.ram_used_mb} / ${s.ram_total_mb} MB</strong></p>
+        <p>Storage:
+            <strong>${s.disk_used_gb} / ${s.disk_total_gb} GiB</strong></p>
+        <p>Disk utilization:
+            <strong>${s.disk_percent}%</strong></p>
+        <p>CPU load average:
+            <strong>${s.cpu_load_1min.toFixed(2)}</strong></p>
+        <p>Service uptime:
+            <strong>${Math.floor(s.uptime_seconds / 60)} min</strong></p>`;
+
+    $("classes").innerHTML =
+        bars(data.classes, "class_name", "count");
+
+    $("models").innerHTML =
+        bars(data.models, "model_version", "count");
+
+    populateSelect(
+        "camera",
+        data.cameras.map(c => c.camera_id),
+        "All cameras"
+    );
+
+    populateSelect(
+        "animal",
+        data.classes.map(c => c.class_name),
+        "All classes"
+    );
+
+    populateSelect(
+        "model",
+        data.models.map(m => m.model_version),
+        "All models"
+    );
+}
+
+function releaseImages() {
+    objectUrls.forEach(url => URL.revokeObjectURL(url));
+    objectUrls = [];
+}
+
+async function imageUrl(id, kind, currentSession) {
+
+    const response = await fetch(
+        `/api/dashboard/image/${encodeURIComponent(id)}/${kind}`,
+        {
+            headers: {"X-API-Key": apiKey},
+            signal: AbortSignal.timeout(10000)
+        }
+    );
+
+    if (!response.ok || currentSession !== session) return null;
+
+    const blob = await response.blob();
+
+    if (currentSession !== session) return null;
+
+    const url = URL.createObjectURL(blob);
+    objectUrls.push(url);
+
+    return url;
+}
+
+async function renderGallery(currentSession) {
+
+    const params = new URLSearchParams({
+        camera: $("camera").value,
+        animal: $("animal").value,
+        model: $("model").value,
+        confidence: $("confidence").value,
+        limit: 24,
+        offset: offset
+    });
+
+    const data = await api(
+        "/api/dashboard/images?" + params.toString()
+    );
+
+    if (currentSession !== session) return;
+
+    const kind = $("kind").value;
+
+    $("page").textContent = data.total
+        ? `${offset + 1}–${offset + data.items.length} of ${data.total}`
+        : "No matching images";
+
+    $("previous").disabled = offset === 0;
+
+    $("next").disabled =
+        offset + data.items.length >= data.total;
+
+    const signature = JSON.stringify([kind, data.items]);
+
+    if (signature === gallerySignature) return;
+
+    releaseImages();
+
+    $("gallery").innerHTML = data.items.map((item, index) => `
+
+        <article class="panel image-card">
+            <img id="photo-${index}"
+                 alt="Captured image unavailable or loading">
+
+            <div class="image-info">
+                <strong>${escapeHtml(item.camera_id)}</strong>
+                <p>${escapeHtml(formatTime(item.processed_at))}</p>
+
+                <small>
+                    ${escapeHtml(
+                        item.model_version || "Unknown legacy"
+                    )}
+                </small>
+
+                <p>Status: ${escapeHtml(item.status)}</p>
+
+                ${item.detections.map(d => `
+                    <span class="tag ${
+                        d.class_name === "BlackBear" ? "bear" : ""
+                    }">
+                        ${escapeHtml(d.class_name)}
+                        ${(d.confidence * 100).toFixed(1)}%
+                    </span>
+                `).join("") || "<small>No detections</small>"}
+            </div>
+        </article>
+    `).join("");
+
+    let transientError = false;
+
+    // Limit simultaneous image requests.
+    for (let start = 0; start < data.items.length; start += 4) {
+
+        await Promise.all(
+            data.items.slice(start, start + 4).map(
+                async (item, relativeIndex) => {
+
+                    try {
+                        const url = await imageUrl(
+                            item.image_id, kind, currentSession
+                        );
+
+                        if (currentSession !== session) return;
+
+                        const img = $(
+                            "photo-" + (start + relativeIndex)
+                        );
+
+                        if (!img) return;
+
+                        if (url) {
+                            img.src = url;
+
+                            img.onclick = () => {
+                                $("largeImage").src = url;
+                                $("viewer").showModal();
+                            };
+                        } else {
+                            img.alt = "Image no longer available";
+                        }
+
+                    } catch {
+                        transientError = true;
+                    }
+                }
+            )
+        );
+    }
+
+    if (currentSession === session) {
+        gallerySignature = transientError ? "" : signature;
+    }
+}
+
+function playAlert() {
+    if (!audio || audio.state !== "running") return;
+
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+
+    oscillator.frequency.value = 660;
+    gain.gain.value = .10;
+
+    oscillator.connect(gain);
+    gain.connect(audio.destination);
+
+    oscillator.start();
+    oscillator.stop(audio.currentTime + .5);
+}
+
+function renderAlerts(alerts) {
+
+    $("alerts").innerHTML = alerts.slice(0, 8).map(a => `
+        <div class="alert-row">
+            <strong class="red">BLACK BEAR PREDICTION</strong>
+            <p>
+                ${escapeHtml(a.camera_id)}
+                · ${(a.confidence * 100).toFixed(1)}%
+                · ${escapeHtml(formatTime(a.processed_at))}
+            </p>
+        </div>
+    `).join("") || "<p>No matching bear predictions.</p>";
+
+    const newAlert = alerts.some(
+        a => !seenAlerts.has(a.image_id)
+    );
+
+    if (alertBaseline && newAlert) {
+        playAlert();
+    }
+
+    alerts.forEach(a => seenAlerts.add(a.image_id));
+    alertBaseline = true;
+}
+
+async function refresh() {
+
+    if (!apiKey || busy) return;
+
+    busy = true;
+    const currentSession = session;
+
+    try {
+        const [overview, health, alerts] = await Promise.all([
+            api("/api/dashboard/overview"),
+            api("/health"),
+            api("/api/dashboard/alerts")
+        ]);
+
+        if (currentSession !== session) return;
+
+        $("dashboard").hidden = false;
+        $("login").hidden = true;
+
+        renderOverview(overview, health);
+        renderAlerts(alerts);
+
+        $("status").textContent =
+            "Server " + health.status +
+            " | Updated " + new Date().toLocaleTimeString();
+
+        $("status").className =
+            health.status === "online" ? "green" : "red";
+
+        $("notice").textContent = "";
+
+        await renderGallery(currentSession);
+
+    } catch (error) {
+        if (currentSession === session) {
+            $("notice").textContent = error.message;
+            $("status").textContent = "Connection error";
+            $("status").className = "red";
+        }
+    } finally {
+        busy = false;
+    }
+}
+
+$("connect").onclick = async () => {
+
+    apiKey = $("key").value.trim();
+
+    if (!apiKey) {
+        $("notice").textContent = "Enter your API key.";
+        return;
+    }
+
+    session++;
+    $("key").value = "";
+
+    await refresh();
+
+    clearInterval(timer);
+    timer = setInterval(refresh, 5000);
+};
+
+$("logout").onclick = () => {
+
+    session++;
+    clearInterval(timer);
+
+    apiKey = "";
+    offset = 0;
+    alertBaseline = false;
+    seenAlerts.clear();
+    gallerySignature = "";
+
+    if (audio) {
+        audio.close();
+        audio = null;
+    }
+
+    $("sound").textContent = "Enable alert sound";
+
+    releaseImages();
+
+    $("gallery").replaceChildren();
+    $("dashboard").hidden = true;
+    $("login").hidden = false;
+
+    $("status").textContent = "Disconnected";
+    $("status").className = "muted";
+};
+
+$("refresh").onclick = refresh;
+
+$("previous").onclick = () => {
+    if (busy) return;
+    offset = Math.max(0, offset - 24);
+    refresh();
+};
+
+$("next").onclick = () => {
+    if (busy) return;
+    offset += 24;
+    refresh();
+};
+
+for (const id of [
+    "camera", "animal", "model", "confidence", "kind"
+]) {
+    $(id).onchange = () => {
+        offset = 0;
+        gallerySignature = "";
+        refresh();
+    };
+}
+
+$("sound").onclick = async () => {
+    try {
+        if (audio) {
+            await audio.close();
+            audio = null;
+            $("sound").textContent = "Enable alert sound";
+        } else {
+            audio = new AudioContext();
+            await audio.resume();
+            $("sound").textContent = "Disable alert sound";
+            playAlert();
+        }
+    } catch {
+        $("notice").textContent = "Browser audio unavailable.";
+    }
+};
+
+$("close").onclick = () => $("viewer").close();
+
+</script>
+
+</body>
+</html>
